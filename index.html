@@ -48,8 +48,8 @@ h2{font-size:15px;margin:12px 0 6px}
   <div class="metric"><span>Dernière distance</span><b id="last">—</b></div>
  </div>
  <div class="row"><button id="start" class="primary" disabled>2. Démarrer scan continu</button><button id="stop" class="stop" disabled>Arrêter</button></div>
- <label for="rate">Cadence d'émission <b id="rateText">4 sons/s</b></label><input id="rate" type="range" min="2" max="8" value="4">
- <label for="sensitivity">Sensibilité <b id="sensText">30 %</b></label><input id="sensitivity" type="range" min="15" max="65" value="30">
+ <label for="rate">Cadence d'émission <b id="rateText">2 sons/s</b></label><input id="rate" type="range" min="1" max="2" step="0.5" value="2">
+ <label for="sensitivity">Sensibilité <b id="sensText">25 %</b></label><input id="sensitivity" type="range" min="8" max="65" value="25">
  <label for="range">Portée affichée <b id="rangeText">4 m</b></label><input id="range" type="range" min="1" max="7" value="4">
  <p class="muted">Mode d'emploi : tiens le téléphone à hauteur constante, démarre le scan, puis pivote lentement sur toi-même. Le programme émet des chirps répétés et place les échos détectés selon le cap relevé au moment de la mesure.</p>
  <div class="notice"><b>Limite physique à comprendre :</b> avec un seul micro, le téléphone ne mesure pas la direction d'arrivée d'un écho. La V3 utilise donc le cap du téléphone comme approximation de la direction du mur. Cela peut dessiner des faux points, notamment à cause de la réverbération, du son direct et du filtrage audio du téléphone. Pour un vrai scan 3D fiable, il faut une méthode de localisation angulaire (plusieurs micros, plusieurs haut-parleurs ou capteur de profondeur/AR).</div>
@@ -60,8 +60,8 @@ h2{font-size:15px;margin:12px 0 6px}
 (()=> {
 const $=id=>document.getElementById(id);
 let audio=null,mic=null,processor=null,stream=null,active=false,loopTimer=null;
-let heading=0,orientationAvailable=false,points=[],lastEmit=0,scanBusy=false;
-const soundSpeed=343,chirpDuration=.028,recordWindow=.42;
+let heading=0,orientationAvailable=false,points=[];
+const soundSpeed=343,chirpDuration=.028,recordWindow=.45;
 let scene,camera,renderer,cloud,phone,trail,orbit;
 function say(t){$('status').textContent=t}
 function updateLabels(){
@@ -101,21 +101,27 @@ function chirpBuffer(){
  for(let i=0;i<n;i++){const t=i/sr,env=Math.sin(Math.PI*i/(n-1));d[i]=.48*env*Math.sin(2*Math.PI*(f0*t+.5*k*t*t))}
  return b;
 }
-function normalizedCorrelation(x,t){
- const step=3,xx=[],tt=[];for(let i=0;i<x.length;i+=step)xx.push(x[i]);for(let i=0;i<t.length;i+=step)tt.push(t[i]);
- let te=0;for(const v of tt)te+=v*v;te=Math.sqrt(te)||1;
- const scores=new Float32Array(Math.max(0,xx.length-tt.length));let max=0;
+function normalizedCorrelation(x,t,sr){
+ let te=0;for(const v of t)te+=v*v;te=Math.sqrt(te)||1;
+ const scores=new Float32Array(Math.max(0,x.length-t.length+1));
+ let en=0;for(let j=0;j<t.length&&j<x.length;j++)en+=x[j]*x[j];
+ let best=0;
  for(let i=0;i<scores.length;i++){
-  let dot=0,en=0;for(let j=0;j<tt.length;j++){const v=xx[i+j];dot+=v*tt[j];en+=v*v}
-  const q=Math.abs(dot)/(Math.sqrt(en)*te+1e-10);scores[i]=q;if(q>max)max=q;
+  let dot=0;for(let j=0;j<t.length;j++)dot+=x[i+j]*t[j];
+  scores[i]=Math.abs(dot)/(Math.sqrt(Math.max(en,1e-6))*te);
+  if(scores[i]>scores[best])best=i;
+  if(i+t.length<x.length)en=Math.max(0,en+x[i+t.length]**2-x[i]**2);
  }
- const peaks=[],threshold=Math.max(.025,max*Number($('sensitivity').value)/100);
- for(let i=1;i<scores.length-1;i++)if(scores[i]>threshold&&scores[i]>scores[i-1]&&scores[i]>=scores[i+1]){
-  const sample=i*step,prev=peaks[peaks.length-1];
-  if(prev&&sample-prev.sample<audio.sampleRate*.008){if(scores[i]>prev.q)peaks[peaks.length-1]={sample,q:scores[i]}}
-  else peaks.push({sample,q:scores[i]});
- }
- return peaks;
+ return {scores,best};
+}
+function findEchoes(data,t,sr,maxD,ratio){
+ const {scores,best}=normalizedCorrelation(data,t,sr),q0=scores[best]||0,peaks=[];
+ const from=best+Math.ceil(sr*.6/soundSpeed),to=Math.min(scores.length-1,best+Math.floor(sr*2*maxD/soundSpeed)),gap=sr*.0012;
+ const cand=[];
+ for(let i=from;i<to;i++)if(scores[i]>q0*ratio&&scores[i]>scores[i-1]&&scores[i]>=scores[i+1])cand.push({sample:i,q:scores[i]});
+ cand.sort((a,b)=>b.q-a.q);
+ for(const c of cand){if(peaks.length<3&&peaks.every(p=>Math.abs(p.sample-c.sample)>gap))peaks.push(c)}
+ return {direct:q0,echoes:peaks.map(p=>({d:(p.sample-best)/sr*soundSpeed/2,q:p.q}))};
 }
 async function activate(){
  try{
@@ -123,63 +129,53 @@ async function activate(){
   stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:1}});
   audio=new (window.AudioContext||window.webkitAudioContext)();await audio.resume();
   mic=audio.createMediaStreamSource(stream);processor=audio.createScriptProcessor(2048,1,1);
-  // Keep a rolling microphone buffer. This V3 uses short overlapping analysis windows.
-  let ring=new Float32Array(audio.sampleRate*1.5),write=0,available=0;
+  const ring=new Float32Array(Math.floor(audio.sampleRate*1.5));let write=0;
   processor.onaudioprocess=e=>{
    const input=e.inputBuffer.getChannelData(0);
-   for(let i=0;i<input.length;i++){ring[write]=input[i];write=(write+1)%ring.length;available=Math.min(available+1,ring.length)}
-   if(active&&!scanBusy&&available>Math.floor(audio.sampleRate*.35)&&performance.now()-lastEmit>Math.max(120,1000/Number($('rate').value))){
-    scanBusy=true;
-    const len=Math.min(available,Math.floor(audio.sampleRate*recordWindow)),start=(write-len+ring.length)%ring.length,buf=new Float32Array(len);
-    for(let i=0;i<len;i++)buf[i]=ring[(start+i)%ring.length];
-    analyse(buf);
-    scanBusy=false;
-   }
+   for(let i=0;i<input.length;i++){ring[write]=input[i];write=(write+1)%ring.length}
   };
+  lastWindow=()=>{const len=Math.floor(audio.sampleRate*recordWindow),start=(write-len+ring.length)%ring.length,b=new Float32Array(len);for(let i=0;i<len;i++)b[i]=ring[(start+i)%ring.length];return b};
   mic.connect(processor);processor.connect(audio.destination);
-  window.__sonarRing={get:()=>({ring,write,available})};
   $('start').disabled=false;$('activate').disabled=true;
   say(`Micro actif à ${audio.sampleRate} Hz. Appuie sur « Démarrer scan continu ».`);
  }catch(e){say('Activation impossible : '+e.message)}
 }
-let template=null;
+let template=null,lastWindow=null;
 function emit(){
  if(!audio||!active)return;
  const src=audio.createBufferSource(),gain=audio.createGain();src.buffer=template;gain.gain.value=.5;src.connect(gain);gain.connect(audio.destination);
- try{src.start()}catch(e){}
- lastEmit=performance.now();
+ src.start();
 }
-function analyse(data){
- if(!active||!template)return;
- const t=template.getChannelData(0),peaks=normalizedCorrelation(data,t);
- if(peaks.length<2)return;
- // Premier pic du buffer = hypothèse de son direct. Les pics suivants = échos possibles.
- const first=peaks[0],maxD=Number($('range').value),newPts=[];
- for(const p of peaks.slice(1)){
-  const dt=(p.sample-first.sample)/audio.sampleRate,d=dt*soundSpeed/2;
-  if(d>.14&&d<=maxD){
-   const a=heading*Math.PI/180;
-   newPts.push({x:Math.sin(a)*d,y:0,z:-Math.cos(a)*d,distance:d,quality:p.q,heading,ox:0,oy:0,oz:0,time:Date.now()});
-  }
- }
- if(newPts.length){
-  // Keep display bounded; repeated echoes can otherwise produce thousands of points.
-  points.push(...newPts);if(points.length>5000)points=points.slice(-5000);
-  $('last').textContent=newPts[newPts.length-1].distance.toFixed(2)+' m';
-  renderPoints();
- }
+function cycle(){
+ if(!active)return;
+ const h=heading;emit();
+ loopTimer=setTimeout(()=>{
+  if(!active)return;
+  analyse(lastWindow(),h);
+  loopTimer=setTimeout(cycle,Math.max(50,1000/Number($('rate').value)-recordWindow*1000));
+ },recordWindow*1000);
+}
+function analyse(data,h){
+ const maxD=Number($('range').value),r=findEchoes(data,template.getChannelData(0),audio.sampleRate,maxD,Number($('sensitivity').value)/100);
+ if(r.direct<.15){say('Le micro n’entend pas assez le chirp (signal '+r.direct.toFixed(2)+'). Monte le volume média et coupe le Bluetooth.');return}
+ if(!r.echoes.length){say('Son entendu, mais aucun écho. Baisse le curseur « Sensibilité » et vise un mur à 1–3 m.');return}
+ const a=h*Math.PI/180;
+ for(const e of r.echoes)points.push({x:Math.sin(a)*e.d,y:0,z:-Math.cos(a)*e.d,distance:e.d,quality:e.q,heading:h,ox:0,oy:0,oz:0,time:Date.now()});
+ if(points.length>5000)points=points.slice(-5000);
+ $('last').textContent=r.echoes[0].d.toFixed(2)+' m';
+ say('Scan actif : '+r.echoes.length+' écho(s) détecté(s). Pivote lentement.');
+ renderPoints();
 }
 function start(){
  if(!audio)return;
  if(audio.state!=='running')audio.resume();
- template=chirpBuffer();active=true;lastEmit=0;
+ template=chirpBuffer();active=true;
  $('start').disabled=true;$('stop').disabled=false;$('scanState').textContent='En cours';
  say('Scan continu actif : le téléphone émet des chirps répétés. Pivote lentement, sans masquer le haut-parleur ni le micro.');
- emit();
- loopTimer=setInterval(()=>{if(active)emit()},1000/Number($('rate').value));
+ cycle();
 }
 function stop(){
- active=false;if(loopTimer)clearInterval(loopTimer);loopTimer=null;
+ active=false;clearTimeout(loopTimer);loopTimer=null;
  $('start').disabled=false;$('stop').disabled=true;$('scanState').textContent='Arrêté';
  say('Scan arrêté. Tu peux pivoter la scène 3D, exporter les points ou relancer une session.');
 }
@@ -187,7 +183,7 @@ function exportFile(name,data,type){const u=URL.createObjectURL(new Blob([data],
 function exportPLY(){if(!points.length){say('Aucun point à exporter.');return}const h=`ply\nformat ascii 1.0\nelement vertex ${points.length}\nproperty float x\nproperty float y\nproperty float z\nend_header\n`;exportFile('sonar3d-v3-cloud.ply',h+points.map(p=>`${p.x} ${p.y} ${p.z}`).join('\n'),'application/octet-stream')}
 function exportCSV(){if(!points.length){say('Aucun point à exporter.');return}const keys=Object.keys(points[0]);exportFile('sonar3d-v3-points.csv',[keys.join(','),...points.map(p=>keys.map(k=>p[k]).join(','))].join('\n'),'text/csv')}
 $('activate').onclick=activate;$('start').onclick=start;$('stop').onclick=stop;
-$('rate').oninput=e=>{$('rateText').textContent=e.target.value+' sons/s';if(active){clearInterval(loopTimer);loopTimer=setInterval(()=>{if(active)emit()},1000/Number(e.target.value))}};
+$('rate').oninput=e=>$('rateText').textContent=e.target.value+' sons/s';
 $('sensitivity').oninput=e=>$('sensText').textContent=e.target.value+' %';
 $('range').oninput=e=>$('rangeText').textContent=e.target.value+' m';
 $('clear').onclick=()=>{points=[];$('last').textContent='—';renderPoints();say('Nuage de points effacé.')};
