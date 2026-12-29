@@ -4,245 +4,209 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#101827">
-<title>Sonar 3D Mobile V2</title>
+<title>Sonar 3D Mobile V3 — scan continu</title>
 <style>
-:root{color-scheme:dark;--bg:#0d1624;--panel:#172638;--line:#2d4359;--a:#5ce1d2;--muted:#aab9c9}
+:root{color-scheme:dark;--bg:#0d1624;--panel:#172638;--line:#30465d;--a:#5ce1d2;--muted:#aab9c9}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f3f7fb;font:15px system-ui,-apple-system,Segoe UI,sans-serif}
-header{padding:18px 16px 9px;max-width:1250px;margin:auto}h1{font-size:23px;margin:0 0 4px}header p{margin:0;color:var(--muted);font-size:13px}
-main{max-width:1250px;margin:auto;padding:10px 14px 24px;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(290px,.85fr);gap:12px}
+header{max-width:1200px;margin:auto;padding:17px 15px 8px}h1{font-size:23px;margin:0 0 4px}header p{font-size:13px;color:var(--muted);margin:0}
+main{max-width:1200px;margin:auto;padding:10px 14px 24px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(290px,.9fr);gap:12px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:13px;min-width:0}
-#view{height:56vh;min-height:340px;border-radius:10px;overflow:hidden;background:#09111c;touch-action:none}
+#view{height:55vh;min-height:320px;border-radius:10px;overflow:hidden;background:#09111c;touch-action:none}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin:9px 0}.row>*{flex:1}
-button{border:0;border-radius:9px;padding:10px 11px;background:#2b435c;color:#f6fbff;font-weight:650;font-size:13px;cursor:pointer}
-button.primary{background:var(--a);color:#08201d}button.warn{background:#654b28}button:disabled{opacity:.42;cursor:not-allowed}
+button{border:0;border-radius:10px;padding:11px 12px;background:#2b435c;color:#f5faff;font-weight:650;font-size:13px;cursor:pointer;min-height:42px}
+button.primary{background:var(--a);color:#08201d}button.stop{background:#a83c46;color:white}button:disabled{opacity:.45;cursor:not-allowed}
 .status{background:#0d1a29;border-radius:9px;padding:10px;min-height:44px;font-size:13px;line-height:1.45;color:#dce9f5}
 .metrics{display:grid;grid-template-columns:repeat(2,1fr);gap:7px;margin:9px 0}
 .metric{background:#0d1a29;padding:9px;border-radius:8px}.metric span{display:block;color:var(--muted);font-size:11px}.metric b{display:block;color:var(--a);font-size:18px;margin-top:2px}
 label{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;margin:10px 0 4px}
-input[type=range]{width:100%;accent-color:var(--a)}input[type=number]{width:100%;background:#0d1a29;color:white;border:1px solid var(--line);border-radius:8px;padding:9px}
-.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;max-width:260px;margin:9px auto}.pad button{padding:9px 3px}.empty{visibility:hidden}
-.small{font-size:11px;padding:8px}.muted{color:var(--muted);font-size:12px;line-height:1.5}
+input[type=range]{width:100%;accent-color:var(--a)}
+.muted{color:var(--muted);font-size:12px;line-height:1.5}
 .notice{background:#2b251a;border-left:3px solid #e6b35b;border-radius:6px;padding:9px 10px;color:#f4dfb8;font-size:12px;line-height:1.5;margin-top:10px}
-h2{font-size:15px;margin:4px 0 8px}.session{font-size:12px;color:var(--muted);padding:7px 0;border-bottom:1px solid var(--line)}
-@media(max-width:780px){main{grid-template-columns:1fr}#view{height:43vh;min-height:285px}}
+h2{font-size:15px;margin:12px 0 6px}
+.legend{display:flex;gap:13px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:8px 0}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+@media(max-width:780px){main{grid-template-columns:1fr}#view{height:42vh;min-height:280px}}
 </style>
 </head>
 <body>
-<header><h1>Sonar 3D Mobile <span style="color:#5ce1d2">V2</span></h1><p>Mesures acoustiques, nuage de points, sessions sauvegardées et exports 3D expérimentaux.</p></header>
+<header><h1>Sonar 3D Mobile <span style="color:#5ce1d2">V3</span></h1><p>Balayage acoustique continu pendant que tu pivotes le téléphone.</p></header>
 <main>
 <section class="card">
- <div id="view"></div>
- <div class="row">
-  <button id="fit" class="small">Cadrer la carte</button><button id="clear" class="small warn">Effacer</button>
- </div>
- <div class="row">
-  <button id="csv" class="small">Exporter CSV</button><button id="ply" class="small">Exporter PLY 3D</button>
- </div>
- <p class="muted">Glisse pour tourner la vue 3D, pince ou utilise la molette pour zoomer. Le point jaune représente le téléphone ; les points turquoise sont des retours acoustiques estimés.</p>
- <h2>Session locale</h2>
- <div class="row"><button id="save">Sauvegarder session</button><button id="load">Charger session</button></div>
- <div class="session" id="sessionInfo">Aucune session sauvegardée sur cet appareil.</div>
+ <div id="view" aria-label="Visualisation 3D du nuage de points acoustiques"></div>
+ <div class="legend"><span><i class="dot" style="background:#5ce1d2"></i>Retours estimés</span><span><i class="dot" style="background:#ffbd59"></i>Téléphone</span><span><i class="dot" style="background:#9aa8bb"></i>Trajectoire</span></div>
+ <div class="row"><button id="fit">Cadrer la scène</button><button id="clear">Effacer les points</button></div>
+ <div class="row"><button id="export">Exporter PLY</button><button id="csv">Exporter CSV</button></div>
+ <p class="muted">Tourne la vue 3D avec un doigt. Les points apparaissent au fil des mesures. Les points restent des estimations acoustiques, pas des murs reconstruits avec certitude.</p>
 </section>
 <section class="card">
- <div class="row"><button id="enable" class="primary">1. Activer le micro</button><button id="compass">Activer boussole</button></div>
- <div class="status" id="status">Ouvre cette page en HTTPS (GitHub Pages), puis autorise le microphone.</div>
+ <div class="row"><button id="activate" class="primary">1. Activer microphone + audio</button><button id="orientation">Activer orientation</button></div>
+ <div id="status" class="status" aria-live="polite">Prêt. Ouvre cette page en HTTPS, autorise le microphone puis démarre le scan continu.</div>
  <div class="metrics">
-  <div class="metric"><span>Points 3D</span><b id="count">0</b></div>
+  <div class="metric"><span>État du scan</span><b id="scanState">Arrêté</b></div>
+  <div class="metric"><span>Points trouvés</span><b id="count">0</b></div>
+  <div class="metric"><span>Cap actuel</span><b id="heading">—</b></div>
   <div class="metric"><span>Dernière distance</span><b id="last">—</b></div>
-  <div class="metric"><span>Cap du téléphone</span><b id="heading">0°</b></div>
-  <div class="metric"><span>Position estimée</span><b id="position">0,00 / 0,00 / 0,00 m</b></div>
  </div>
- <h2>Mesure</h2>
- <div class="row"><button id="scan" class="primary" disabled>2. Émettre + écouter</button><button id="burst" disabled>Balayage x 5</button></div>
- <label for="threshold">Seuil de détection <b id="thresholdText">22 %</b></label><input id="threshold" type="range" min="10" max="60" value="22">
- <label for="maxRange">Distance maximale <b id="rangeText">5 m</b></label><input id="maxRange" type="range" min="2" max="8" value="5">
- <h2>Déplacement / orientation</h2>
- <label for="step">Pas manuel <b id="stepText">25 cm</b></label><input id="step" type="range" min="5" max="100" step="5" value="25">
- <div class="pad">
-  <span class="empty"></span><button data-move="forward">Avancer</button><span class="empty"></span>
-  <button data-move="left">Gauche</button><button data-move="back">Reculer</button><button data-move="right">Droite</button>
-  <span class="empty"></span><button data-move="up">Monter</button><span class="empty"></span>
- </div>
- <div class="row"><button id="down" class="small">Descendre</button><button id="zero" class="small">Recentrer</button></div>
- <label for="headingManual">Correction manuelle du cap <b id="manualText">0°</b></label><input id="headingManual" type="range" min="0" max="359" value="0">
- <p class="muted">Workflow conseillé : mesure face à un mur, tourne le téléphone d'environ 30 à 45°, mesure à nouveau, puis déplace-toi avec les boutons et recommence. Le balayage x5 répète la mesure dans la même direction.</p>
- <div class="notice"><b>Limite scientifique :</b> le délai d'un écho donne une distance, mais pas sa direction. Cette V2 place les retours sur l'axe du téléphone comme hypothèse simplificatrice. Le suivi de position reste manuel ; la boussole donne seulement un cap approximatif. Ce n'est pas encore une reconstruction fiable des murs. Les résultats dépendent fortement du haut-parleur, du micro et du traitement audio du téléphone.</div>
+ <div class="row"><button id="start" class="primary" disabled>2. Démarrer scan continu</button><button id="stop" class="stop" disabled>Arrêter</button></div>
+ <label for="rate">Cadence d'émission <b id="rateText">4 sons/s</b></label><input id="rate" type="range" min="2" max="8" value="4">
+ <label for="sensitivity">Sensibilité <b id="sensText">30 %</b></label><input id="sensitivity" type="range" min="15" max="65" value="30">
+ <label for="range">Portée affichée <b id="rangeText">4 m</b></label><input id="range" type="range" min="1" max="7" value="4">
+ <p class="muted">Mode d'emploi : tiens le téléphone à hauteur constante, démarre le scan, puis pivote lentement sur toi-même. Le programme émet des chirps répétés et place les échos détectés selon le cap relevé au moment de la mesure.</p>
+ <div class="notice"><b>Limite physique à comprendre :</b> avec un seul micro, le téléphone ne mesure pas la direction d'arrivée d'un écho. La V3 utilise donc le cap du téléphone comme approximation de la direction du mur. Cela peut dessiner des faux points, notamment à cause de la réverbération, du son direct et du filtrage audio du téléphone. Pour un vrai scan 3D fiable, il faut une méthode de localisation angulaire (plusieurs micros, plusieurs haut-parleurs ou capteur de profondeur/AR).</div>
 </section>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script>
 (()=> {
 const $=id=>document.getElementById(id);
-let ctx=null,stream=null,source=null,processor=null,isRecording=false,chunks=[],busy=false;
-let heading=0,position={x:0,y:0,z:0},points=[];
-const C=343,CHIRP_SECONDS=.032,RECORD_SECONDS=1.05,MAX_POINTS=12000;
-let scene,camera,renderer,cloud,phone,rayGroup,controls;
-function say(s){$('status').textContent=s}
-function updateUI(){
+let audio=null,mic=null,processor=null,stream=null,active=false,loopTimer=null;
+let heading=0,orientationAvailable=false,points=[],lastEmit=0,scanBusy=false;
+const soundSpeed=343,chirpDuration=.028,recordWindow=.42;
+let scene,camera,renderer,cloud,phone,trail,orbit;
+function say(t){$('status').textContent=t}
+function updateLabels(){
+ $('heading').textContent=orientationAvailable?Math.round(heading)+'°':'manuel —';
  $('count').textContent=points.length;
- $('heading').textContent=Math.round(heading)+'°';
- $('position').textContent=`${position.x.toFixed(2)} / ${position.y.toFixed(2)} / ${position.z.toFixed(2)} m`;
- $('manualText').textContent=Math.round(Number($('headingManual').value))+'°';
 }
-function init3D(){
+function initScene(){
  const host=$('view');scene=new THREE.Scene();scene.background=new THREE.Color(0x09111c);
- camera=new THREE.PerspectiveCamera(55,host.clientWidth/host.clientHeight,.05,150);
+ camera=new THREE.PerspectiveCamera(55,host.clientWidth/host.clientHeight,.05,100);
  renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(host.clientWidth,host.clientHeight);host.appendChild(renderer.domElement);
- scene.add(new THREE.AmbientLight(0xffffff,.75));const light=new THREE.DirectionalLight(0xffffff,1.1);light.position.set(4,8,5);scene.add(light);
- scene.add(new THREE.GridHelper(14,28,0x456078,0x24384d));scene.add(new THREE.AxesHelper(1.2));
- cloud=new THREE.Points(new THREE.BufferGeometry(),new THREE.PointsMaterial({color:0x5ce1d2,size:.075}));scene.add(cloud);
- phone=new THREE.Mesh(new THREE.SphereGeometry(.11,16,12),new THREE.MeshStandardMaterial({color:0xffbd59}));scene.add(phone);
- rayGroup=new THREE.Group();scene.add(rayGroup);
- let theta=.72,phi=1.05,radius=8,drag=false,px=0,py=0;
- function render(){camera.position.set(radius*Math.sin(phi)*Math.sin(theta),radius*Math.cos(phi),radius*Math.sin(phi)*Math.cos(theta));camera.lookAt(0,0,0);renderer.render(scene,camera)}
+ scene.add(new THREE.AmbientLight(0xffffff,.8));const light=new THREE.DirectionalLight(0xffffff,1);light.position.set(3,8,4);scene.add(light);
+ scene.add(new THREE.GridHelper(12,24,0x456078,0x24384d));scene.add(new THREE.AxesHelper(1));
+ cloud=new THREE.Points(new THREE.BufferGeometry(),new THREE.PointsMaterial({color:0x5ce1d2,size:.065}));scene.add(cloud);
+ phone=new THREE.Mesh(new THREE.SphereGeometry(.10,16,12),new THREE.MeshStandardMaterial({color:0xffbd59}));scene.add(phone);
+ trail=new THREE.Line(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0x8c9aad}));scene.add(trail);
+ let theta=.7,phi=1.1,r=7,drag=false,px=0,py=0;
+ function draw(){camera.position.set(r*Math.sin(phi)*Math.sin(theta),r*Math.cos(phi),r*Math.sin(phi)*Math.cos(theta));camera.lookAt(0,0,0);renderer.render(scene,camera)}
  host.addEventListener('pointerdown',e=>{drag=true;px=e.clientX;py=e.clientY;host.setPointerCapture(e.pointerId)});
- host.addEventListener('pointerup',()=>drag=false);
- host.addEventListener('pointercancel',()=>drag=false);
- host.addEventListener('pointermove',e=>{if(!drag)return;theta-=(e.clientX-px)*.008;phi=Math.max(.12,Math.min(3.0,phi+(e.clientY-py)*.008));px=e.clientX;py=e.clientY;render()});
- host.addEventListener('wheel',e=>{radius=Math.max(1.5,Math.min(40,radius+e.deltaY*.009));render()},{passive:true});
- new ResizeObserver(()=>{camera.aspect=host.clientWidth/host.clientHeight;camera.updateProjectionMatrix();renderer.setSize(host.clientWidth,host.clientHeight);render()}).observe(host);
- controls={render,fit:()=>{radius=Math.max(5,Math.min(18,Math.max(4,points.reduce((m,p)=>Math.max(m,Math.hypot(p.x,p.y,p.z)),0)*1.8)));theta=.72;phi=1.05;render()}};
- updateScene();
+ host.addEventListener('pointerup',()=>drag=false);host.addEventListener('pointercancel',()=>drag=false);
+ host.addEventListener('pointermove',e=>{if(!drag)return;theta-=(e.clientX-px)*.008;phi=Math.max(.15,Math.min(2.9,phi+(e.clientY-py)*.008));px=e.clientX;py=e.clientY;draw()});
+ host.addEventListener('wheel',e=>{r=Math.max(1.5,Math.min(30,r+e.deltaY*.008));draw()},{passive:true});
+ new ResizeObserver(()=>{camera.aspect=host.clientWidth/host.clientHeight;camera.updateProjectionMatrix();renderer.setSize(host.clientWidth,host.clientHeight);draw()}).observe(host);
+ orbit={draw,fit:()=>{r=7;theta=.7;phi=1.1;draw()}};
+ renderPoints();
 }
-function updateScene(){
+function renderPoints(){
  if(!scene)return;
- phone.position.set(position.x,position.y,position.z);
  const arr=[];for(const p of points)arr.push(p.x,p.y,p.z);
- cloud.geometry.dispose();cloud.geometry=new THREE.BufferGeometry();cloud.geometry.setAttribute('position',new THREE.Float32BufferAttribute(arr,3));cloud.geometry.computeBoundingSphere();
- while(rayGroup.children.length){const o=rayGroup.children.pop();o.geometry?.dispose();o.material?.dispose()}
- for(const p of points.slice(-500)){
-  const g=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(p.ox,p.oy,p.oz),new THREE.Vector3(p.x,p.y,p.z)]);
-  rayGroup.add(new THREE.Line(g,new THREE.LineBasicMaterial({color:0x416b78,transparent:true,opacity:.35})));
- }
- controls?.render();updateUI();
+ cloud.geometry.dispose();cloud.geometry=new THREE.BufferGeometry();cloud.geometry.setAttribute('position',new THREE.Float32BufferAttribute(arr,3));
+ const linePts=[];for(const p of points.slice(-300))linePts.push(new THREE.Vector3(p.ox,p.oy,p.oz));
+ trail.geometry.dispose();trail.geometry=new THREE.BufferGeometry().setFromPoints(linePts);
+ orbit.draw();updateLabels();
 }
-function move(dir){
- const d=Number($('step').value)/100,a=heading*Math.PI/180;
- const f={x:Math.sin(a),z:-Math.cos(a)},r={x:Math.cos(a),z:Math.sin(a)};
- if(dir==='forward'){position.x+=f.x*d;position.z+=f.z*d}
- if(dir==='back'){position.x-=f.x*d;position.z-=f.z*d}
- if(dir==='right'){position.x+=r.x*d;position.z+=r.z*d}
- if(dir==='left'){position.x-=r.x*d;position.z-=r.z*d}
- if(dir==='up')position.y+=d;if(dir==='down')position.y-=d;updateScene();
-}
-function makeChirp(){
- const sr=ctx.sampleRate,n=Math.floor(sr*CHIRP_SECONDS),b=ctx.createBuffer(1,n,sr),a=b.getChannelData(0);
- // Balayage dans une bande audible plus réaliste pour les haut-parleurs de téléphone.
- const f0=1800,f1=6500,T=CHIRP_SECONDS,k=(f1-f0)/T;
- for(let i=0;i<n;i++){const t=i/sr,env=Math.sin(Math.PI*i/(n-1));a[i]=.55*env*Math.sin(2*Math.PI*(f0*t+.5*k*t*t))}
+function chirpBuffer(){
+ const sr=audio.sampleRate,n=Math.floor(sr*chirpDuration),b=audio.createBuffer(1,n,sr),d=b.getChannelData(0);
+ const f0=1700,f1=6200,k=(f1-f0)/chirpDuration;
+ for(let i=0;i<n;i++){const t=i/sr,env=Math.sin(Math.PI*i/(n-1));d[i]=.48*env*Math.sin(2*Math.PI*(f0*t+.5*k*t*t))}
  return b;
 }
-function flatten(){const n=chunks.reduce((s,c)=>s+c.length,0),out=new Float32Array(n);let o=0;for(const c of chunks){out.set(c,o);o+=c.length}return out}
-function matchedPeaks(signal,template,threshold){
- // Corrélation normalisée sur signal décimé. Une normalisation locale limite les faux pics dus au volume.
- const ds=3,x=[],t=[];for(let i=0;i<signal.length;i+=ds)x.push(signal[i]);for(let i=0;i<template.length;i+=ds)t.push(template[i]);
- let te=0;for(const v of t)te+=v*v;te=Math.sqrt(te)||1;
- const scores=new Float32Array(Math.max(0,x.length-t.length));let max=0;
- for(let j=0;j<scores.length;j++){
-  let dot=0,energy=0;for(let k=0;k<t.length;k++){const v=x[j+k];dot+=v*t[k];energy+=v*v}
-  const q=Math.abs(dot)/(Math.sqrt(energy)*te+1e-10);scores[j]=q;if(q>max)max=q;
+function normalizedCorrelation(x,t){
+ const step=3,xx=[],tt=[];for(let i=0;i<x.length;i+=step)xx.push(x[i]);for(let i=0;i<t.length;i+=step)tt.push(t[i]);
+ let te=0;for(const v of tt)te+=v*v;te=Math.sqrt(te)||1;
+ const scores=new Float32Array(Math.max(0,xx.length-tt.length));let max=0;
+ for(let i=0;i<scores.length;i++){
+  let dot=0,en=0;for(let j=0;j<tt.length;j++){const v=xx[i+j];dot+=v*tt[j];en+=v*v}
+  const q=Math.abs(dot)/(Math.sqrt(en)*te+1e-10);scores[i]=q;if(q>max)max=q;
  }
- const min=Math.max(.025,max*threshold),raw=[];
- for(let i=1;i<scores.length-1;i++)if(scores[i]>=min&&scores[i]>scores[i-1]&&scores[i]>=scores[i+1])raw.push({sample:i*ds,q:scores[i]});
- // NMS : conserver le meilleur pic dans une fenêtre de 7 ms.
- const peaks=[];
- for(const p of raw){
-  const prev=peaks[peaks.length-1];
-  if(prev&&p.sample-prev.sample<ctx.sampleRate*.007){if(p.q>prev.q)peaks[peaks.length-1]=p}
-  else peaks.push(p);
+ const peaks=[],threshold=Math.max(.025,max*Number($('sensitivity').value)/100);
+ for(let i=1;i<scores.length-1;i++)if(scores[i]>threshold&&scores[i]>scores[i-1]&&scores[i]>=scores[i+1]){
+  const sample=i*step,prev=peaks[peaks.length-1];
+  if(prev&&sample-prev.sample<audio.sampleRate*.008){if(scores[i]>prev.q)peaks[peaks.length-1]={sample,q:scores[i]}}
+  else peaks.push({sample,q:scores[i]});
  }
- return {peaks,max};
+ return peaks;
 }
 async function activate(){
  try{
-  if(!navigator.mediaDevices?.getUserMedia)throw Error('Micro indisponible : HTTPS requis.');
-  stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:1},video:false});
-  ctx=new (window.AudioContext||window.webkitAudioContext)();await ctx.resume();
-  source=ctx.createMediaStreamSource(stream);processor=ctx.createScriptProcessor(2048,1,1);
-  processor.onaudioprocess=e=>{if(isRecording)chunks.push(new Float32Array(e.inputBuffer.getChannelData(0)))};
-  source.connect(processor);processor.connect(ctx.destination);
-  $('scan').disabled=false;$('burst').disabled=false;$('enable').disabled=true;
-  say(`Micro actif (${ctx.sampleRate} Hz). Évite Bluetooth et bruit ambiant, puis lance une mesure.`);
- }catch(e){say('Impossible d’activer le micro : '+e.message)}
+  if(!navigator.mediaDevices?.getUserMedia)throw Error('Le micro nécessite HTTPS et un navigateur compatible.');
+  stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:1}});
+  audio=new (window.AudioContext||window.webkitAudioContext)();await audio.resume();
+  mic=audio.createMediaStreamSource(stream);processor=audio.createScriptProcessor(2048,1,1);
+  // Keep a rolling microphone buffer. This V3 uses short overlapping analysis windows.
+  let ring=new Float32Array(audio.sampleRate*1.5),write=0,available=0;
+  processor.onaudioprocess=e=>{
+   const input=e.inputBuffer.getChannelData(0);
+   for(let i=0;i<input.length;i++){ring[write]=input[i];write=(write+1)%ring.length;available=Math.min(available+1,ring.length)}
+   if(active&&!scanBusy&&available>Math.floor(audio.sampleRate*.35)&&performance.now()-lastEmit>Math.max(120,1000/Number($('rate').value))){
+    scanBusy=true;
+    const len=Math.min(available,Math.floor(audio.sampleRate*recordWindow)),start=(write-len+ring.length)%ring.length,buf=new Float32Array(len);
+    for(let i=0;i<len;i++)buf[i]=ring[(start+i)%ring.length];
+    analyse(buf);
+    scanBusy=false;
+   }
+  };
+  mic.connect(processor);processor.connect(audio.destination);
+  window.__sonarRing={get:()=>({ring,write,available})};
+  $('start').disabled=false;$('activate').disabled=true;
+  say(`Micro actif à ${audio.sampleRate} Hz. Appuie sur « Démarrer scan continu ».`);
+ }catch(e){say('Activation impossible : '+e.message)}
 }
-async function measure(){
- if(!ctx||busy)return null;busy=true;$('scan').disabled=true;$('burst').disabled=true;
- try{
-  chunks=[];isRecording=true;
-  const chirp=makeChirp(),player=ctx.createBufferSource(),gain=ctx.createGain();player.buffer=chirp;gain.gain.value=.65;player.connect(gain);gain.connect(ctx.destination);
-  // Attendre que le flux micro soit déjà en capture avant de jouer le signal.
-  await new Promise(r=>setTimeout(r,120));player.start();
-  await new Promise(r=>setTimeout(r,RECORD_SECONDS*1000));isRecording=false;
-  const data=flatten(),result=matchedPeaks(data,chirp.getChannelData(0),Number($('threshold').value)/100);
-  if(result.peaks.length<2){say('Pas assez de pics corrélés. Essaie face à un mur, dans une pièce calme, ou baisse le seuil.');return null}
-  const first=result.peaks[0],maxRange=Number($('maxRange').value),found=[];
-  for(const p of result.peaks.slice(1)){
-   const dt=(p.sample-first.sample)/ctx.sampleRate,dist=dt*C/2;
-   if(dist>.13&&dist<=maxRange)found.push({distance:dist,quality:p.q,delay:dt});
+let template=null;
+function emit(){
+ if(!audio||!active)return;
+ const src=audio.createBufferSource(),gain=audio.createGain();src.buffer=template;gain.gain.value=.5;src.connect(gain);gain.connect(audio.destination);
+ try{src.start()}catch(e){}
+ lastEmit=performance.now();
+}
+function analyse(data){
+ if(!active||!template)return;
+ const t=template.getChannelData(0),peaks=normalizedCorrelation(data,t);
+ if(peaks.length<2)return;
+ // Premier pic du buffer = hypothèse de son direct. Les pics suivants = échos possibles.
+ const first=peaks[0],maxD=Number($('range').value),newPts=[];
+ for(const p of peaks.slice(1)){
+  const dt=(p.sample-first.sample)/audio.sampleRate,d=dt*soundSpeed/2;
+  if(d>.14&&d<=maxD){
+   const a=heading*Math.PI/180;
+   newPts.push({x:Math.sin(a)*d,y:0,z:-Math.cos(a)*d,distance:d,quality:p.q,heading,ox:0,oy:0,oz:0,time:Date.now()});
   }
-  if(!found.length){say('Signal détecté, mais aucun retour assez distinct du son direct. Change d’orientation ou de position.');return null}
-  const a=heading*Math.PI/180;
-  for(const e of found){
-   const x=position.x+Math.sin(a)*e.distance,z=position.z-Math.cos(a)*e.distance;
-   points.push({x,y:position.y,z,distance:e.distance,quality:e.quality,delay_ms:e.delay*1000,heading_deg:heading,ox:position.x,oy:position.y,oz:position.z});
-  }
-  if(points.length>MAX_POINTS)points=points.slice(-MAX_POINTS);
-  $('last').textContent=found[found.length-1].distance.toFixed(2)+' m';
-  updateScene();
-  say(`${found.length} retour(s) estimé(s), de ${Math.min(...found.map(e=>e.distance)).toFixed(2)} à ${Math.max(...found.map(e=>e.distance)).toFixed(2)} m. Qualité corrélation max : ${(Math.max(...found.map(e=>e.quality))*100).toFixed(0)} %.`);
-  return found.length;
- }catch(e){isRecording=false;say('Erreur de mesure : '+e.message);return null}
- finally{busy=false;$('scan').disabled=false;$('burst').disabled=false}
+ }
+ if(newPts.length){
+  // Keep display bounded; repeated echoes can otherwise produce thousands of points.
+  points.push(...newPts);if(points.length>5000)points=points.slice(-5000);
+  $('last').textContent=newPts[newPts.length-1].distance.toFixed(2)+' m';
+  renderPoints();
+ }
 }
-function download(name,content,type){const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
-function exportCSV(){
- if(!points.length){say('Aucun point à exporter.');return}
- const keys=Object.keys(points[0]);const rows=[keys.join(','),...points.map(p=>keys.map(k=>p[k]).join(','))];download('sonar3d-v2-points.csv',rows.join('\n'),'text/csv');
+function start(){
+ if(!audio)return;
+ if(audio.state!=='running')audio.resume();
+ template=chirpBuffer();active=true;lastEmit=0;
+ $('start').disabled=true;$('stop').disabled=false;$('scanState').textContent='En cours';
+ say('Scan continu actif : le téléphone émet des chirps répétés. Pivote lentement, sans masquer le haut-parleur ni le micro.');
+ emit();
+ loopTimer=setInterval(()=>{if(active)emit()},1000/Number($('rate').value));
 }
-function exportPLY(){
- if(!points.length){say('Aucun point à exporter.');return}
- const body=points.map(p=>`${p.x} ${p.y} ${p.z}`).join('\n');
- const header=`ply\nformat ascii 1.0\nelement vertex ${points.length}\nproperty float x\nproperty float y\nproperty float z\nend_header\n`;
- download('sonar3d-v2-cloud.ply',header+body,'application/octet-stream');
+function stop(){
+ active=false;if(loopTimer)clearInterval(loopTimer);loopTimer=null;
+ $('start').disabled=false;$('stop').disabled=true;$('scanState').textContent='Arrêté';
+ say('Scan arrêté. Tu peux pivoter la scène 3D, exporter les points ou relancer une session.');
 }
-function saveSession(){
- const data={version:2,created:new Date().toISOString(),position,heading,points};
- try{localStorage.setItem('sonar3d-v2-session',JSON.stringify(data));$('sessionInfo').textContent=`Session sauvegardée sur cet appareil : ${points.length} points.`;say('Session sauvegardée localement dans ce navigateur.')}
- catch(e){say('Sauvegarde impossible : '+e.message)}
-}
-function loadSession(){
- try{const raw=localStorage.getItem('sonar3d-v2-session');if(!raw){say('Aucune session enregistrée sur cet appareil.');return}
- const d=JSON.parse(raw);if(!d||!Array.isArray(d.points))throw Error('Format de session invalide');
- points=d.points;position=d.position||{x:0,y:0,z:0};heading=d.heading||0;$('headingManual').value=Math.round(heading);updateScene();
- $('sessionInfo').textContent=`Session chargée : ${points.length} points.`;say('Session chargée.');
- }catch(e){say('Erreur de chargement : '+e.message)}
-}
-$('enable').onclick=activate;$('scan').onclick=measure;
-$('burst').onclick=async()=>{if(busy)return;for(let i=0;i<5;i++){await measure();await new Promise(r=>setTimeout(r,300))}};
-$('clear').onclick=()=>{points=[];$('last').textContent='—';updateScene();say('Carte effacée.')};
-$('fit').onclick=()=>controls?.fit();$('csv').onclick=exportCSV;$('ply').onclick=exportPLY;
-$('save').onclick=saveSession;$('load').onclick=loadSession;
-$('step').oninput=e=>$('stepText').textContent=e.target.value+' cm';
-$('threshold').oninput=e=>$('thresholdText').textContent=e.target.value+' %';
-$('maxRange').oninput=e=>$('rangeText').textContent=e.target.value+' m';
-$('headingManual').oninput=e=>{heading=Number(e.target.value);updateUI()};
-document.querySelectorAll('[data-move]').forEach(b=>b.onclick=()=>move(b.dataset.move));$('down').onclick=()=>move('down');
-$('zero').onclick=()=>{position={x:0,y:0,z:0};updateScene()};
-$('compass').onclick=async()=>{
+function exportFile(name,data,type){const u=URL.createObjectURL(new Blob([data],{type})),a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
+function exportPLY(){if(!points.length){say('Aucun point à exporter.');return}const h=`ply\nformat ascii 1.0\nelement vertex ${points.length}\nproperty float x\nproperty float y\nproperty float z\nend_header\n`;exportFile('sonar3d-v3-cloud.ply',h+points.map(p=>`${p.x} ${p.y} ${p.z}`).join('\n'),'application/octet-stream')}
+function exportCSV(){if(!points.length){say('Aucun point à exporter.');return}const keys=Object.keys(points[0]);exportFile('sonar3d-v3-points.csv',[keys.join(','),...points.map(p=>keys.map(k=>p[k]).join(','))].join('\n'),'text/csv')}
+$('activate').onclick=activate;$('start').onclick=start;$('stop').onclick=stop;
+$('rate').oninput=e=>{$('rateText').textContent=e.target.value+' sons/s';if(active){clearInterval(loopTimer);loopTimer=setInterval(()=>{if(active)emit()},1000/Number(e.target.value))}};
+$('sensitivity').oninput=e=>$('sensText').textContent=e.target.value+' %';
+$('range').oninput=e=>$('rangeText').textContent=e.target.value+' m';
+$('clear').onclick=()=>{points=[];$('last').textContent='—';renderPoints();say('Nuage de points effacé.')};
+$('fit').onclick=()=>orbit?.fit();$('export').onclick=exportPLY;$('csv').onclick=exportCSV;
+$('orientation').onclick=async()=>{
  try{
   if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){
-   const p=await DeviceOrientationEvent.requestPermission();if(p!=='granted')throw Error('permission refusée');
+   const p=await DeviceOrientationEvent.requestPermission();if(p!=='granted')throw Error('autorisation refusée');
   }
   window.addEventListener('deviceorientation',e=>{
    if(typeof e.webkitCompassHeading==='number')heading=e.webkitCompassHeading;
    else if(e.alpha!==null)heading=(360-e.alpha)%360;
-   $('headingManual').value=Math.round(heading);updateUI();
+   orientationAvailable=true;updateLabels();
   },true);
-  say('Boussole demandée. Compare le cap affiché avec une direction connue : certains téléphones/navigateurs utilisent des conventions différentes.');
- }catch(e){say('Boussole non disponible : '+e.message+'. Utilise le réglage manuel du cap.')}
+  say('Orientation demandée. Tourne lentement le téléphone. Si le cap ne change pas, le navigateur ne fournit pas la boussole.');
+ }catch(e){say('Orientation indisponible : '+e.message)}
 };
-const old=localStorage.getItem('sonar3d-v2-session');if(old)$('sessionInfo').textContent='Une session locale est disponible : appuie sur « Charger session ».';
-init3D();updateUI();
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&active){stop();say('Scan arrêté car la page est passée en arrière-plan. Relance-le lorsque la page est visible.')}});
+initScene();updateLabels();
 })();
 </script>
 </body></html>
