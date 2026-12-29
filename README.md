@@ -1,39 +1,47 @@
-# Sonar 3D Mobile — V1
+# Sonar 3D Mobile — V2
 
-Prototype web qui émet un court balayage sonore (chirp), enregistre le microphone, cherche les échos par corrélation et affiche des points dans une scène 3D.
+Prototype web mobile qui émet un balayage sonore (chirp), enregistre le microphone, détecte des retours par corrélation et affiche un nuage de points 3D approximatif.
 
-## Lancer avec GitHub Pages
+## Mise en ligne sur GitHub Pages
 
-1. Crée un dépôt GitHub, par exemple `sonar3d-mobile`.
-2. Ajoute `index.html` et `README.md` à la racine.
-3. Dans **Settings → Pages**, choisis **Deploy from a branch**, puis `main` et `/ (root)`.
-4. Ouvre l'adresse HTTPS fournie par GitHub Pages sur ton téléphone.
-5. Autorise le microphone et, si possible, les données d'orientation.
-6. Tiens le téléphone à hauteur constante. Fais une mesure, tourne le téléphone, avance de 25 cm avec les boutons de déplacement, puis recommence.
+1. Décompresse `sonar3d-mobile-v2.zip`.
+2. Crée un dépôt GitHub nommé `Sonar3D-Mobile`.
+3. Ajoute `index.html` et `README.md` à la racine du dépôt.
+4. Dans **Settings → Pages**, choisis **Deploy from a branch**, branche `main`, dossier `/ (root)`.
+5. Ouvre l'adresse HTTPS générée depuis ton téléphone.
+6. Autorise le microphone. La boussole est facultative.
 
-## Fonctionnement
+## Nouveautés de la V2
 
-- Le navigateur joue un chirp de 4,2 à 9,8 kHz.
-- Le micro enregistre le signal.
-- Une corrélation avec le chirp émis repère des arrivées similaires.
-- Le premier pic est pris comme son direct ; les pics suivants sont traités comme des échos.
-- La distance est estimée par `d = c × Δt / 2`, avec `c = 343 m/s`.
-- Les points sont placés dans la direction de visée estimée du téléphone.
+- Corrélation normalisée avec réduction des pics très rapprochés.
+- Bande de balayage 1,8–6,5 kHz, plus accessible à de nombreux haut-parleurs de téléphone que les ultrasons.
+- Réglage du seuil et de la portée maximale.
+- Réglage manuel du cap et lecture de la boussole lorsque disponible.
+- Position manuelle en 3D.
+- Nuage de points et traits reliant chaque point à sa position de mesure.
+- Sauvegarde/chargement d'une session dans le navigateur (`localStorage`).
+- Export CSV et export PLY (nuage de points 3D).
 
-## Limites à connaître
+## Méthode d'utilisation
 
-Cette V1 est un démonstrateur, pas un scanner 3D fiable. Un téléphone avec un seul haut-parleur et un seul microphone ne mesure pas à lui seul la direction d'arrivée des réflexions. Le programme suppose donc que les échos détectés sont dans l'axe du téléphone, ce qui peut créer de faux points. La position est déplacée avec les boutons : le suivi inertiel d'un téléphone seul dérive rapidement et ne suffit pas à reconstruire un trajet précis.
+1. Active le micro.
+2. Place-toi dans une pièce calme et vise une surface réfléchissante.
+3. Lance « Émettre + écouter ».
+4. Tourne le téléphone d'environ 30 à 45 degrés et recommence.
+5. Pour changer de position, utilise les boutons de déplacement manuel.
+6. Répète les mesures, puis exporte en CSV ou PLY.
 
-Les haut-parleurs et micros de téléphones filtrent parfois les fréquences, et les systèmes audio du navigateur peuvent ajouter des délais ou du traitement. Les résultats varient selon le modèle, la pièce, les surfaces et le bruit ambiant. Ne pas utiliser les distances comme mesures de sécurité ou de construction.
+## Limites importantes
 
-## Dépannage
+Le temps aller-retour d'un écho permet d'estimer une distance : `d = c × Δt / 2`, avec `c ≈ 343 m/s`. Mais le délai ne donne pas la direction d'arrivée. Cette version place donc les retours sur l'axe du téléphone : c'est une hypothèse, pas une localisation mesurée. La boussole donne un cap, pas une pose 3D complète. La position reste manuelle. Les haut-parleurs, micros, filtres audio du système, réverbération et bruit peuvent provoquer des erreurs ou des faux retours.
 
-- Le microphone exige généralement HTTPS ou `localhost`.
-- Si aucun écho n'est détecté, essaie une pièce calme, vise un mur à 1–3 m et ajuste la sensibilité.
-- Désactive les appareils audio Bluetooth pour éviter une mauvaise sélection de micro ou de sortie.
-- Le navigateur peut limiter les mesures lorsque l'écran est verrouillé.
-- La boussole dépend des autorisations et du navigateur. Les déplacements manuels restent disponibles.
+Ce prototype n'est ni un télémètre certifié, ni un scanner architectural, ni un dispositif de sécurité. Les données PLY représentent un nuage de points estimés, pas un modèle de murs fermé.
 
-## Suite possible
+## Pour une V3 plus scientifique
 
-V2 : calibration du délai audio, filtrage des faux pics, meilleure estimation de pose, sauvegarde de sessions et export PLY/OBJ. Une vraie reconstruction géométrique nécessitera plusieurs positions connues et une méthode permettant d'estimer la direction des échos (réseau de micros, plusieurs haut-parleurs ou capteur de profondeur/AR).
+Il faudra notamment :
+- mesurer/calibrer le délai entre lecture et capture audio ;
+- distinguer la réponse directe des échos avec une méthode robuste ;
+- collecter des mesures à plusieurs poses connues ;
+- estimer la direction d'arrivée (plusieurs microphones ou plusieurs récepteurs) ;
+- intégrer une vraie estimation de pose par ARKit/ARCore ou une autre source de tracking.
